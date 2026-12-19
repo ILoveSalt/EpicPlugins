@@ -1,0 +1,32 @@
+CREATE DATABASE IF NOT EXISTS game_analytics;
+USE game_analytics;
+
+DROP TABLE IF EXISTS match_logs;
+
+CREATE TABLE match_logs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    player_id INT NOT NULL,
+    server_region VARCHAR(10) NOT NULL,
+    game_mode VARCHAR(20) NOT NULL,
+    kills INT NOT NULL,
+    match_date DATETIME NOT NULL,
+    status VARCHAR(15) NOT NULL
+);
+
+-- Увеличиваем лимит рекурсии для генерации 100 000 строк
+SET SESSION cte_max_recursion_depth = 100000;
+
+INSERT INTO match_logs (player_id, server_region, game_mode, kills, match_date, status)
+WITH RECURSIVE seq AS (
+    SELECT 1 AS n
+    UNION ALL
+    SELECT n + 1 FROM seq WHERE n < 100000
+)
+SELECT 
+    FLOOR(1 + RAND() * 5000) AS player_id,
+    ELT(FLOOR(1 + RAND() * 4), 'EU', 'RU', 'NA', 'ASIA') AS server_region,
+    ELT(FLOOR(1 + RAND() * 3), 'Extraction', 'Deathmatch', 'Ranked') AS game_mode,
+    FLOOR(RAND() * 25) AS kills,
+    DATE_SUB('2026-12-01 00:00:00', INTERVAL FLOOR(RAND() * 365) DAY) AS match_date,
+    ELT(FLOOR(1 + RAND() * 3), 'finished', 'disconnected', 'banned') AS status
+FROM seq;
